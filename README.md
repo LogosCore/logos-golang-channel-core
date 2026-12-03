@@ -9,7 +9,8 @@ it with what is specific to channels.
 
 ## Packages
 
-- `pkg/channel`: `Run(ctx, Config)` runs the channel's control-plane session (module-core's `module.Run` with module_type `channel`) and declares its minion connection schema (`Config.Connection`)
+- `pkg/channel`: `Run(ctx, Config)` runs the channel's control-plane session (module-core's `module.Run` with module_type `channel`) and declares its minion connection schema (`Config.Connection`), and its file distribution (`Config.Distribution`) when it distributes files
+- `pkg/distribution`: file distribution (docs: File Distribution): a `Distributor` declares the params a strategy takes, holds the strategies the instance serves, each by its id and params, as core tells it (`distribution.sync`, `distribution.update`), and asks core for a strategy's file (`Fetch`: core's grant, then its link, the body checked against the file's size and SHA-256; a refusal is a `*Refusal` with core's code)
 - `pkg/runtime`: channel runtime orchestrator and core interfaces
 - `pkg/profile`: profile model, YAML parsing helpers, semantic validation
 - `pkg/matcher`: hint-first profile selection with deterministic fallback resolution

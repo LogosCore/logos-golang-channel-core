@@ -5,6 +5,10 @@ Patch releases that only take new tags of `logos-golang-protocol` and
 v3.6.1, v3.8.1 to v3.8.13, v3.9.1 to v3.9.5) are not listed: their tags say
 which.
 
+## v3.10.0
+
+- **File distribution** (docs: contracts/file-distribution): `pkg/distribution`'s `Distributor` holds the strategies the instance serves, each by its id and params, as core tells it (`distribution.sync`, then `distribution.update`: those that came to serve or changed params, those that stopped) and fetches their files (`distribution.fetch`, then the signed link; the body checks the file's size and SHA-256). `channel.Config.Distribution` declares its schema under `distribution` and serves both operations. Requires `logos-golang-protocol` v0.71.0.
+
 ## v3.9.0
 
 - **Core over HTTPS with a certificate no system trusts**: the sync, connection and link clients given no `http.Client` use module-core's `coretls.Client()` (v0.3.0): `LOGOS_CORE_CA_FILE`, `LOGOS_CORE_CERT_SHA256`, `LOGOS_CORE_TLS_INSECURE`.
