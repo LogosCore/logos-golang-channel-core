@@ -5,6 +5,10 @@ Patch releases that only take new tags of `logos-golang-protocol` and
 v3.6.1, v3.8.1 to v3.8.13, v3.9.1 to v3.9.5) are not listed: their tags say
 which.
 
+## v3.11.0
+
+- **Who a file is for.** `Distributor.Ask` and `Fetch` take a `protocol.DistributionRecipient` (an IP address, and details in the channel's own structure, as a log record's attrs: module-core's `logstream.Attrs` builds them), sent with `distribution.fetch` cut down to the protocol's limits (`Fit`); a zero one sends none. Core records every fetch with it. Requires `logos-golang-protocol` v0.72.0.
+
 ## v3.10.0
 
 - **File distribution** (docs: contracts/file-distribution): `pkg/distribution`'s `Distributor` holds the strategies the instance serves, each by its id and params, as core tells it (`distribution.sync`, then `distribution.update`: those that came to serve or changed params, those that stopped) and fetches their files (`distribution.fetch`, then the signed link; the body checks the file's size and SHA-256). `channel.Config.Distribution` declares its schema under `distribution` and serves both operations. Requires `logos-golang-protocol` v0.71.0.

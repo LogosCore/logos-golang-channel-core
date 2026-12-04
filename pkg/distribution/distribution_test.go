@@ -212,14 +212,15 @@ func TestFetch(t *testing.T) {
 	defer srv.Close()
 
 	d := newDistributor(t, Options{CoreURL: srv.URL + "/"})
-	if _, err := d.Fetch(context.Background(), idA); !errors.Is(err, lifecycle.ErrNotConnected) {
+	if _, err := d.Fetch(context.Background(), idA, protocol.DistributionRecipient{}); !errors.Is(err, lifecycle.ErrNotConnected) {
 		t.Fatalf("before Attach: %v", err)
 	}
 	link := "/api/channel/distribution/" + idA + "/" + idC + "?expires=1&sig=s"
 	refuse := ""
 	var asked string
+	var recipient *protocol.DistributionRecipient
 	core := &fakeCore{t: t, answer: func(req protocol.DistributionFetchRequest) (protocol.DistributionFetchReply, string) {
-		asked = req.StrategyID
+		asked, recipient = req.StrategyID, req.Recipient
 		if refuse != "" {
 			return protocol.DistributionFetchReply{}, refuse
 		}
@@ -229,9 +230,16 @@ func TestFetch(t *testing.T) {
 	client.Attach(core, protocol.Source{Service: protocol.ServiceChannel, Instance: "dist-1"})
 	d.Attach(client)
 
-	dl, err := d.Fetch(context.Background(), idA)
+	// Who it is for goes with the fetch, cut down to the protocol's limits.
+	dl, err := d.Fetch(context.Background(), idA, protocol.DistributionRecipient{Address: "2001:DB8::1",
+		Details: map[string]any{"uri": "/x", "": "dropped", "headers": map[string]any{"long": strings.Repeat("v", protocol.MaxLogValueBytes+5)}}})
 	if err != nil {
 		t.Fatal(err)
+	}
+	long, _ := recipient.Details["headers"].(map[string]any)["long"].(string)
+	if recipient == nil || recipient.Address != "2001:db8::1" || len(recipient.Details) != 2 || recipient.Details["uri"] != "/x" ||
+		len(long) != protocol.MaxLogValueBytes {
+		t.Fatalf("recipient sent: %+v", recipient)
 	}
 	got, err := io.ReadAll(dl.Body)
 	_ = dl.Body.Close()
@@ -249,7 +257,7 @@ func TestFetch(t *testing.T) {
 		"other bytes": []byte(strings.ToUpper(string(fileBytes))),
 	} {
 		body = b
-		dl, err := d.Fetch(context.Background(), idA)
+		dl, err := d.Fetch(context.Background(), idA, protocol.DistributionRecipient{})
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -262,8 +270,12 @@ func TestFetch(t *testing.T) {
 
 	// A link core does not serve.
 	link = "/api/channel/distribution/" + idA + "/" + idC + "?expires=1&sig=other"
-	if _, err := d.Fetch(context.Background(), idA); err == nil || !strings.Contains(err.Error(), "403") {
+	if _, err := d.Fetch(context.Background(), idA, protocol.DistributionRecipient{}); err == nil || !strings.Contains(err.Error(), "403") {
 		t.Errorf("a refused link: %v", err)
+	}
+	// A zero recipient says nothing: none is sent.
+	if recipient != nil {
+		t.Errorf("a zero recipient sent as %+v", recipient)
 	}
 
 	// Core's refusals; they change nothing held.
@@ -274,7 +286,7 @@ func TestFetch(t *testing.T) {
 	}
 	for _, code := range []string{protocol.CodeNotFound, protocol.CodeUnknownInstance, protocol.CodeValidationFailed} {
 		refuse = code
-		_, err := d.Fetch(context.Background(), idA)
+		_, err := d.Fetch(context.Background(), idA, protocol.DistributionRecipient{})
 		var r *Refusal
 		if !errors.As(err, &r) || r.Code != code {
 			t.Errorf("refused %s: %v", code, err)
@@ -284,7 +296,7 @@ func TestFetch(t *testing.T) {
 		t.Error("a refusal changed the set")
 	}
 	refuse = protocol.CodeInternalError
-	if _, err := d.Fetch(context.Background(), idA); err == nil || errors.As(err, new(*Refusal)) {
+	if _, err := d.Fetch(context.Background(), idA, protocol.DistributionRecipient{}); err == nil || errors.As(err, new(*Refusal)) {
 		t.Errorf("an internal error is no refusal: %v", err)
 	}
 	refuse = ""
@@ -293,10 +305,10 @@ func TestFetch(t *testing.T) {
 	core.answer = func(protocol.DistributionFetchRequest) (protocol.DistributionFetchReply, string) {
 		return protocol.DistributionFetchReply{URL: link, ExpiresAt: time.Now()}, ""
 	}
-	if _, err := d.Ask(context.Background(), idA); err == nil || !strings.Contains(err.Error(), "file") {
+	if _, err := d.Ask(context.Background(), idA, protocol.DistributionRecipient{}); err == nil || !strings.Contains(err.Error(), "file") {
 		t.Errorf("a grant with no file: %v", err)
 	}
-	if _, err := d.Ask(context.Background(), "x"); err == nil {
+	if _, err := d.Ask(context.Background(), "x", protocol.DistributionRecipient{}); err == nil {
 		t.Error("an id that is not one: no error")
 	}
 }

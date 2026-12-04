@@ -76,7 +76,7 @@ func TestRunWithDistribution(t *testing.T) {
 		t.Fatal("Run did not return after cancel")
 	}
 	// Run attached a client of its own: between sessions, a fetch says so.
-	if _, err := d.Ask(context.Background(), "3b241101-e2bb-4255-8caf-4136c566a962"); !errors.Is(err, lifecycle.ErrNotConnected) {
+	if _, err := d.Ask(context.Background(), "3b241101-e2bb-4255-8caf-4136c566a962", protocol.DistributionRecipient{}); !errors.Is(err, lifecycle.ErrNotConnected) {
 		t.Fatalf("Ask = %v, want ErrNotConnected", err)
 	}
 }

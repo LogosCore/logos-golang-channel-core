@@ -235,12 +235,17 @@ func (r *Refusal) Error() string { return "core refused the file: " + r.Code + "
 // call's (core not answering, the session between connections).
 var refusals = []string{protocol.CodeNotFound, protocol.CodeUnknownInstance, protocol.CodeValidationFailed}
 
-// Ask asks core for strategy id's file (distribution.fetch): granted, the
-// file and a link to it (Open); refused, a *Refusal. A grant is a download,
-// followed or not. It fails with lifecycle.ErrNotConnected between sessions,
-// and before Attach.
-func (d *Distributor) Ask(ctx context.Context, id string) (protocol.DistributionFetchReply, error) {
+// Ask asks core for strategy id's file for to, who it is for
+// (distribution.fetch; core records it with the fetch, cut down to the
+// protocol's limits: DistributionRecipient.Fit; a zero one says nothing):
+// granted, the file and a link to it (Open); refused, a *Refusal. A grant is
+// a download, followed or not. It fails with lifecycle.ErrNotConnected
+// between sessions, and before Attach.
+func (d *Distributor) Ask(ctx context.Context, id string, to protocol.DistributionRecipient) (protocol.DistributionFetchReply, error) {
 	req := protocol.DistributionFetchRequest{StrategyID: id}
+	if fit := to.Fit(); fit.Address != "" || len(fit.Details) > 0 {
+		req.Recipient = &fit
+	}
 	if err := req.Validate(); err != nil {
 		return protocol.DistributionFetchReply{}, fmt.Errorf("distribution: %w", err)
 	}
@@ -300,11 +305,11 @@ type Download struct {
 	Body io.ReadCloser
 }
 
-// Fetch asks core for strategy id's file and, granted, opens it (Ask, then
-// Open). A refusal is a *Refusal. A grant whose download fails is still a
-// download taken.
-func (d *Distributor) Fetch(ctx context.Context, id string) (*Download, error) {
-	grant, err := d.Ask(ctx, id)
+// Fetch asks core for strategy id's file for to and, granted, opens it
+// (Ask, then Open). A refusal is a *Refusal. A grant whose download fails is
+// still a download taken.
+func (d *Distributor) Fetch(ctx context.Context, id string, to protocol.DistributionRecipient) (*Download, error) {
+	grant, err := d.Ask(ctx, id, to)
 	if err != nil {
 		return nil, err
 	}
