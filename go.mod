@@ -4,8 +4,8 @@ go 1.25.7
 
 require (
 	github.com/coder/websocket v1.8.15
-	github.com/logoscore/logos-golang-module-core v0.4.0
-	github.com/logoscore/logos-golang-protocol v0.72.0
+	github.com/logoscore/logos-golang-module-core v0.4.1
+	github.com/logoscore/logos-golang-protocol v0.77.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
