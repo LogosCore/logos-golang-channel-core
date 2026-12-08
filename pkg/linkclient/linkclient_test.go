@@ -3,6 +3,7 @@ package linkclient
 import (
 	"bytes"
 	"context"
+	"github.com/logoscore/logos-golang-module-core/pkg/lifecycle"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -18,9 +19,12 @@ import (
 // the link, so the client opens another.
 func fakeCore(t *testing.T, round []protocol.LinkFrame, answers chan<- protocol.LinkFrame, links *atomic.Int32) *httptest.Server {
 	t.Helper()
+	lifecycle.SetLinkSecret("http-1", "link-secret")
+	t.Cleanup(func() { lifecycle.SetLinkSecret("http-1", "") })
 	var refused atomic.Bool
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != protocol.LinkPath || r.Header.Get(protocol.HeaderChannelInstance) != "http-1" {
+		if r.URL.Path != protocol.LinkPath || r.Header.Get(protocol.HeaderChannelInstance) != "http-1" ||
+			r.Header.Get(protocol.HeaderLinkSecret) != "link-secret" {
 			http.Error(w, "bad", http.StatusBadRequest)
 			return
 		}

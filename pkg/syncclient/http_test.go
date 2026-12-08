@@ -3,6 +3,7 @@ package syncclient
 import (
 	"bytes"
 	"context"
+	"github.com/logoscore/logos-golang-module-core/pkg/lifecycle"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -27,10 +28,16 @@ func inbound() protocol.InboundMinionMessage {
 // core is a fake sync endpoint: it records the request and answers with reply.
 func core(t *testing.T, reply func(w http.ResponseWriter, in protocol.InboundMinionMessage)) (*HTTPClient, *protocol.InboundMinionMessage) {
 	t.Helper()
+	lifecycle.SetLinkSecret("http-main", "sync-secret")
+	t.Cleanup(func() { lifecycle.SetLinkSecret("http-main", "") })
 	var got protocol.InboundMinionMessage
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != protocol.SyncPath || r.Header.Get("Content-Type") != protocol.SyncContentType {
 			t.Errorf("request %s %q", r.URL.Path, r.Header.Get("Content-Type"))
+		}
+		// The instance's link secret, from its latest registration.
+		if s := r.Header.Get(protocol.HeaderLinkSecret); s != "sync-secret" {
+			t.Errorf("link secret %q", s)
 		}
 		got = protocol.InboundFromHeaders(r.Header)
 		got.Data, _ = io.ReadAll(r.Body)

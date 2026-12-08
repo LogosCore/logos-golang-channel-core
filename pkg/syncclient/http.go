@@ -11,6 +11,7 @@ import (
 
 	coreerrors "github.com/logoscore/logos-golang-channel-core/v3/pkg/errors"
 	"github.com/logoscore/logos-golang-module-core/pkg/coretls"
+	"github.com/logoscore/logos-golang-module-core/pkg/lifecycle"
 	protocol "github.com/logoscore/logos-golang-protocol/protocol"
 )
 
@@ -57,6 +58,9 @@ func (c *HTTPClient) Sync(ctx context.Context, in protocol.InboundMinionMessage)
 		return protocol.OutboundMinionMessage{}, coreerrors.Wrap(coreerrors.CodeInternal, "build sync request", err)
 	}
 	in.SetHeaders(req.Header)
+	// Core takes the channel's requests only with the secret its latest
+	// registration gave (protocol.HeaderLinkSecret).
+	req.Header.Set(protocol.HeaderLinkSecret, lifecycle.LinkSecret(in.ChannelInstance))
 
 	hc := c.Client
 	if hc == nil {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"github.com/logoscore/logos-golang-module-core/pkg/lifecycle"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -17,9 +18,12 @@ import (
 // "re:" before its message, and pushes one frame of its own first.
 func fakeCore(t *testing.T) *httptest.Server {
 	t.Helper()
+	lifecycle.SetLinkSecret("http-1", "conn-secret")
+	t.Cleanup(func() { lifecycle.SetLinkSecret("http-1", "") })
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		bind := r.Header.Get(protocol.HeaderConnectionKind) == protocol.KindBindPersistent && r.Header.Get(protocol.HeaderOpenRequest) == "42"
 		if r.URL.Path != protocol.ConnectionPath || r.Header.Get(protocol.HeaderChannelInstance) != "http-1" ||
+			r.Header.Get(protocol.HeaderLinkSecret) != "conn-secret" ||
 			(!bind && (r.Header.Get(protocol.HeaderConnectionKind) != protocol.KindReversePersistent ||
 				r.Header.Get(protocol.HeaderPeerAddress) != "203.0.113.7")) {
 			http.Error(w, "bad", http.StatusBadRequest)

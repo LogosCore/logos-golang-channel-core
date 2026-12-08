@@ -17,6 +17,7 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/logoscore/logos-golang-module-core/pkg/coretls"
+	"github.com/logoscore/logos-golang-module-core/pkg/lifecycle"
 	"github.com/logoscore/logos-golang-protocol/protocol"
 )
 
@@ -73,6 +74,7 @@ func Dial(ctx context.Context, o Options) (*Conn, error) {
 	}
 	h := http.Header{}
 	h.Set(protocol.HeaderChannelInstance, o.Instance)
+	h.Set(protocol.HeaderLinkSecret, lifecycle.LinkSecret(o.Instance))
 	h.Set(protocol.HeaderConnectionKind, o.Kind)
 	if o.Peer != "" {
 		h.Set(protocol.HeaderPeerAddress, o.Peer)
