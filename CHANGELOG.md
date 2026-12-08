@@ -5,6 +5,13 @@ Patch releases that only take new tags of `logos-golang-protocol` and
 v3.6.1, v3.8.1 to v3.8.13, v3.9.1 to v3.9.5, v3.11.1, v3.11.2) are not listed: their tags say
 which.
 
+## v3.12.0
+
+- **The link secret.** The sync client (every request), the connection
+  client and the link client (each handshake) send `Logos-Link-Secret`:
+  module-core's `lifecycle.LinkSecret`, read at each request or dial. Core
+  takes no request without it. Requires `logos-golang-protocol` v0.78.0 and
+  `logos-golang-module-core` v0.5.0.
 ## v3.11.0
 
 - **Who a file is for.** `Distributor.Ask` and `Fetch` take a `protocol.DistributionRecipient` (an IP address, and details in the channel's own structure, as a log record's attrs: module-core's `logstream.Attrs` builds them), sent with `distribution.fetch` cut down to the protocol's limits (`Fit`); a zero one sends none. Core records every fetch with it. Requires `logos-golang-protocol` v0.72.0.
